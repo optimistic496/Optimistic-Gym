@@ -1,0 +1,6 @@
+{
+  "name": "Workout Session",
+  "description": "A distraction-free, voice-guided workout tracker for solo lifters with automated rest timers and progress logging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

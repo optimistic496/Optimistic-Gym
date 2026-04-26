@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user progress and streaks.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "totalWorkouts": { "type": "number" },
+        "longestStreak": { "type": "number" },
+        "currentStreak": { "type": "number" },
+        "lastWorkoutDate": { "type": "string", "format": "date" }
+      },
+      "required": ["uid"]
+    },
+    "Routine": {
+      "title": "Workout Routine",
+      "description": "A collection of exercises.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "isDefault": { "type": "boolean" }
+      },
+      "required": ["name"]
+    },
+    "Exercise": {
+      "title": "Exercise",
+      "description": "A specific exercise within a routine.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "sets": { "type": "number" },
+        "reps": { "type": "number" },
+        "rest": { "type": "number" },
+        "weight": { "type": "number" },
+        "order": { "type": "number" },
+        "proTip": { "type": "string" }
+      },
+      "required": ["name", "sets", "reps", "rest"]
+    },
+    "WorkoutLog": {
+      "title": "Workout Log",
+      "description": "A record of a completed workout session.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date-time" },
+        "routineName": { "type": "string" },
+        "duration": { "type": "number" },
+        "volume": { "type": "number" }
+      },
+      "required": ["date", "routineName"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile data."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": "Routine",
+      "description": "User's created routines."
+    },
+    "/users/{userId}/routines/{routineId}/exercises/{exerciseId}": {
+      "schema": "Exercise",
+      "description": "Exercises within a routine."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": "WorkoutLog",
+      "description": "History of completed workouts."
+    }
+  }
+}

@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Phase 4: Entity Validators
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid']) &&
+             data.uid == request.auth.uid &&
+             (data.get('displayName', '') is string && data.get('displayName', '').size() <= 100) &&
+             (data.get('totalWorkouts', 0) is number) &&
+             (data.get('longestStreak', 0) is number) &&
+             (data.get('currentStreak', 0) is number);
+    }
+
+    function isValidRoutine(data) {
+      return data.keys().hasAll(['name']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.name.size() > 0;
+    }
+
+    function isValidExercise(data) {
+      return data.keys().hasAll(['name', 'sets', 'reps', 'rest']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.sets is number && data.sets > 0 && data.sets <= 100 &&
+             data.reps is number && data.reps > 0 && data.reps <= 1000 &&
+             data.rest is number && data.rest >= 0 && data.rest <= 3600;
+    }
+
+    function isValidLog(data) {
+      return data.keys().hasAll(['date', 'routineName']) &&
+             data.date is string && // We store as ISO string usually or Timestamp
+             data.routineName is string && data.routineName.size() <= 100;
+    }
+
+    // Collection Matches
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidUserProfile(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'totalWorkouts', 'longestStreak', 'currentStreak', 'lastWorkoutDate'])
+      );
+
+      match /routines/{routineId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(routineId) && isValidRoutine(incoming());
+        allow update: if isOwner(userId) && isValidRoutine(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'isDefault'])
+        );
+        allow delete: if isOwner(userId);
+
+        match /exercises/{exerciseId} {
+          allow list: if isOwner(userId);
+          allow get: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(exerciseId) && isValidExercise(incoming());
+          allow update: if isOwner(userId) && isValidExercise(incoming()) && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'sets', 'reps', 'rest', 'weight', 'order', 'proTip'])
+          );
+          allow delete: if isOwner(userId);
+        }
+      }
+
+      match /logs/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) && isValidLog(incoming());
+        allow update: if false; // Logs are immutable for MVP
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
